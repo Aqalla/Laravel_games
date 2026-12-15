@@ -11,7 +11,8 @@ class StoreGameRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        // Создавать и редактировать игры могут только авторизованные
+        return auth()->check();
     }
 
     /**
@@ -20,12 +21,13 @@ class StoreGameRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title'       => ['required', 'string', 'max:255'],
-            'genre'       => ['required', 'string', 'max:100'],
-            'platform'    => ['required', 'string', 'max:100'],
-            'year'        => ['required', 'integer', 'min:1950', 'max:' . date('Y')],
-            'rating'      => ['required', 'numeric', 'min:1', 'max:10'],
+            'title' => ['required', 'string', 'max:255'],
+            'genre' => ['required', 'string', 'max:100'],
+            'platform' => ['required', 'string', 'max:100'],
+            'year' => ['required', 'integer', 'min:1950', 'max:'.date('Y')],
+            'rating' => ['required', 'numeric', 'min:1', 'max:10'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 
@@ -35,12 +37,13 @@ class StoreGameRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'title'       => 'название',
-            'genre'       => 'жанр',
-            'platform'    => 'платформа',
-            'year'        => 'год выпуска',
-            'rating'      => 'рейтинг',
+            'title' => 'название',
+            'genre' => 'жанр',
+            'platform' => 'платформа',
+            'year' => 'год выпуска',
+            'rating' => 'рейтинг',
             'description' => 'описание',
+            'image' => 'обложка',
         ];
     }
 
@@ -51,13 +54,16 @@ class StoreGameRequest extends FormRequest
     {
         return [
             'required' => 'Поле «:attribute» обязательно для заполнения.',
-            'max'      => 'Поле «:attribute» не должно превышать :max символов.',
-            'min'      => 'Значение поля «:attribute» должно быть не меньше :min.',
+            'max' => 'Поле «:attribute» не должно превышать :max символов.',
+            'min' => 'Значение поля «:attribute» должно быть не меньше :min.',
             'max.string' => 'Поле «:attribute» не должно превышать :max символов.',
             'year.min' => 'Год выпуска не может быть раньше 1950 года.',
             'year.max' => 'Год выпуска не может быть в будущем.',
             'rating.min' => 'Рейтинг должен быть не меньше 1.',
             'rating.max' => 'Рейтинг должен быть не больше 10.',
+            'image.image' => 'Обложка должна быть изображением.',
+            'image.mimes' => 'Обложка должна быть в формате JPG, JPEG, PNG или WebP.',
+            'image.max' => 'Размер обложки не должен превышать 2 МБ.',
         ];
     }
 }

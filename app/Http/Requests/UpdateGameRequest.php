@@ -2,9 +2,14 @@
 
 namespace App\Http\Requests;
 
-// UpdateGameRequest почти совпадает со StoreGameRequest —
-// просто наследуемся от него, чтобы не дублировать правила.
+// UpdateGameRequest наследует правила, подписи и сообщения от StoreGameRequest
+// и добавляет своё поле remove_image.
 class UpdateGameRequest extends StoreGameRequest
 {
-    // Правила, подписи и сообщения наследуются автоматически.
+    public function rules(): array
+    {
+        return array_merge(parent::rules(), [
+            'remove_image' => ['nullable', 'boolean'],
+        ]);
+    }
 }

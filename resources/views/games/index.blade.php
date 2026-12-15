@@ -9,10 +9,12 @@
             <h1>Каталог игр</h1>
             <p class="muted">Всего игр: {{ $games->total() }}</p>
         </div>
-        <a href="{{ route('games.create') }}" class="btn btn-primary">+ Добавить игру</a>
+        @can('create', \App\Models\Game::class)
+            <a href="{{ route('games.create') }}" class="btn btn-primary">+ Добавить игру</a>
+        @endcan
     </div>
 
-    {{-- ===== Панель поиска, фильтра и сортировки ===== --}}
+    {{-- ===== Панель поиска, фильтров и сортировки ===== --}}
     <form method="GET" action="{{ route('games.index') }}" class="filters">
         {{-- Поиск по названию --}}
         <input type="text" name="search" value="{{ request('search') }}"
@@ -26,6 +28,14 @@
             @endforeach
         </select>
 
+        {{-- Фильтр по платформе --}}
+        <select name="platform" class="input">
+            <option value="">Все платформы</option>
+            @foreach ($platforms as $platform)
+                <option value="{{ $platform }}" @selected(request('platform') === $platform)>{{ $platform }}</option>
+            @endforeach
+        </select>
+
         {{-- Сортировка --}}
         <select name="sort" class="input">
             <option value="new"    @selected(request('sort', 'new') === 'new')>Сначала новые</option>
@@ -34,10 +44,19 @@
             <option value="title"  @selected(request('sort') === 'title')>По названию</option>
         </select>
 
+        {{-- «Только мои игры» — только для авторизованных --}}
+        @auth
+            <label class="mine-toggle">
+                <input type="checkbox" name="mine" value="1" @checked(request('mine'))>
+                Только мои игры
+            </label>
+        @endauth
+
         <button type="submit" class="btn btn-secondary">Применить</button>
 
         {{-- Если есть активные фильтры — показать ссылку сброса --}}
-        @if (request()->hasAny(['search', 'genre', 'sort']) && request('sort') !== 'new')
+        @if (request()->filled('search') || request()->filled('genre') || request()->filled('platform')
+             || request()->filled('mine') || request('sort', 'new') !== 'new')
             <a href="{{ route('games.index') }}" class="btn btn-ghost">Сбросить</a>
         @endif
     </form>
@@ -49,10 +68,8 @@
         <div class="games-grid">
             @foreach ($games as $game)
                 <article class="game-card">
-                    {{-- Обложка: picsum.photos генерирует картинку по seed=id --}}
                     <a href="{{ route('games.show', $game) }}" class="game-cover">
-                        <img src="https://picsum.photos/seed/{{ $game->id }}/400/250"
-                             alt="Обложка: {{ $game->title }}" loading="lazy">
+                        @include('games._cover')
                     </a>
 
                     <div class="game-body">
@@ -68,20 +85,27 @@
 
                         <p class="game-info">
                             {{ $game->platform }} · {{ $game->year }}
+                            @if ($game->user)
+                                · <span class="muted">{{ $game->user->name }}</span>
+                            @endif
                         </p>
 
                         {{-- Кнопки действий --}}
                         <div class="game-actions">
                             <a href="{{ route('games.show', $game) }}" class="btn btn-ghost btn-sm">Подробнее</a>
-                            <a href="{{ route('games.edit', $game) }}" class="btn btn-ghost btn-sm">✏️</a>
 
-                            {{-- Удаление: форма с подтверждением через confirm() --}}
-                            <form method="POST" action="{{ route('games.destroy', $game) }}"
-                                  onsubmit="return confirm('Удалить игру «{{ $game->title }}»?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-danger btn-sm">🗑</button>
-                            </form>
+                            @can('update', $game)
+                                <a href="{{ route('games.edit', $game) }}" class="btn btn-ghost btn-sm">✏️</a>
+                            @endcan
+
+                            @can('delete', $game)
+                                <form method="POST" action="{{ route('games.destroy', $game) }}"
+                                      onsubmit="return confirm(@js("Удалить игру «{$game->title}»?"));">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-danger btn-sm">🗑</button>
+                                </form>
+                            @endcan
                         </div>
                     </div>
                 </article>

@@ -6,49 +6,57 @@ use App\Http\Requests\StoreGameRequest;
 use App\Http\Requests\UpdateGameRequest;
 use App\Models\Game;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class GameController extends Controller
 {
     /**
-     * Каталог игр: поиск, фильтр по жанру, сортировка, пагинация.
+     * Каталог игр: поиск, фильтры по жанру/платформе, «только мои»,
+     * сортировка, пагинация.
      */
     public function index(Request $request)
     {
-        // Начинаем запрос к базе
-        $query = Game::query();
+        $query = Game::with('user');
 
-        // Поиск по названию (если в адресе есть ?search=...)
         if ($request->filled('search')) {
-            $query->where('title', 'like', '%' . $request->search . '%');
+            $query->where('title', 'like', '%'.$request->search.'%');
         }
 
-        // Фильтр по жанру (если выбран в выпадающем списке)
         if ($request->filled('genre')) {
             $query->where('genre', $request->genre);
         }
 
-        // Сортировка: по рейтингу, году, названию или дате добавления
+        if ($request->filled('platform')) {
+            $query->where('platform', $request->platform);
+        }
+
+        // «Только мои игры» — доступно авторизованным пользователям
+        if ($request->boolean('mine') && $request->user()) {
+            $query->where('user_id', $request->user()->id);
+        }
+
         match ($request->get('sort', 'new')) {
             'rating' => $query->orderByDesc('rating'),
-            'year'   => $query->orderByDesc('year'),
-            'title'  => $query->orderBy('title'),
-            default  => $query->latest(), // 'new' — сначала новые
+            'year' => $query->orderByDesc('year'),
+            'title' => $query->orderBy('title'),
+            default => $query->latest(),
         };
 
-        // Пагинация по 12 игр; withQueryString сохраняет параметры поиска в ссылках страниц
         $games = $query->paginate(12)->withQueryString();
 
-        // Список всех жанров для фильтра (берём уникальные из базы)
         $genres = Game::select('genre')->distinct()->orderBy('genre')->pluck('genre');
+        $platforms = Game::select('platform')->distinct()->orderBy('platform')->pluck('platform');
 
-        return view('games.index', compact('games', 'genres'));
+        return view('games.index', compact('games', 'genres', 'platforms'));
     }
 
     /**
-     * Форма создания новой игры.
+     * Форма создания новой игры (только для авторизованных).
      */
     public function create()
     {
+        $this->authorize('create', Game::class);
+
         return view('games.create');
     }
 
@@ -57,10 +65,18 @@ class GameController extends Controller
      */
     public function store(StoreGameRequest $request)
     {
-        // validated() возвращает только проверенные валидацией данные
-        Game::create($request->validated());
+        $this->authorize('create', Game::class);
 
-        // flash-сообщение покажется один раз на следующей странице
+        $data = $request->validated();
+        unset($data['image']);
+        $data['user_id'] = $request->user()->id;
+
+        if ($request->hasFile('image')) {
+            $data['image'] = $request->file('image')->store('games', 'public');
+        }
+
+        Game::create($data);
+
         return redirect()->route('games.index')
             ->with('success', 'Игра успешно добавлена в каталог!');
     }
@@ -70,14 +86,18 @@ class GameController extends Controller
      */
     public function show(Game $game)
     {
+        $this->authorize('view', $game);
+
         return view('games.show', compact('game'));
     }
 
     /**
-     * Форма редактирования игры.
+     * Форма редактирования игры (только владельцу).
      */
     public function edit(Game $game)
     {
+        $this->authorize('update', $game);
+
         return view('games.edit', compact('game'));
     }
 
@@ -86,20 +106,59 @@ class GameController extends Controller
      */
     public function update(UpdateGameRequest $request, Game $game)
     {
-        $game->update($request->validated());
+        $this->authorize('update', $game);
+
+        $data = $request->validated();
+        unset($data['image'], $data['remove_image']);
+
+        // Загрузка новой обложки
+        if ($request->hasFile('image')) {
+            $this->deleteCoverIfOrphaned($game);
+            $data['image'] = $request->file('image')->store('games', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            // Чекбокс «Удалить обложку»
+            $this->deleteCoverIfOrphaned($game);
+            $data['image'] = null;
+        }
+
+        $game->update($data);
 
         return redirect()->route('games.index')
-            ->with('success', 'Игра «' . $game->title . '» обновлена!');
+            ->with('success', 'Игра «'.$game->title.'» обновлена!');
     }
 
     /**
-     * Удаление игры.
+     * Удаление игры (только владельцу) вместе с файлом обложки.
      */
     public function destroy(Game $game)
     {
+        $this->authorize('delete', $game);
+
+        $this->deleteCoverIfOrphaned($game);
+
         $game->delete();
 
         return redirect()->route('games.index')
-            ->with('success', 'Игра «' . $game->title . '» удалена из каталога.');
+            ->with('success', 'Игра «'.$game->title.'» удалена из каталога.');
+    }
+
+    /**
+     * Удаляет файл обложки с диска public, только если на него
+     * больше не ссылается ни одна другая игра (обложки могут
+     * быть общими, например у сидированных игр одного жанра).
+     */
+    private function deleteCoverIfOrphaned(Game $game): void
+    {
+        if (! $game->image) {
+            return;
+        }
+
+        $stillUsed = Game::where('image', $game->image)
+            ->where('id', '!=', $game->id)
+            ->exists();
+
+        if (! $stillUsed) {
+            Storage::disk('public')->delete($game->image);
+        }
     }
 }

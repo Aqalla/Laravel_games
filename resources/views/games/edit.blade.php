@@ -9,7 +9,7 @@
 
     {{-- Форма редактирования: POST + @method('PUT') = update --}}
     <div class="card form-card">
-        <form method="POST" action="{{ route('games.update', $game) }}" class="game-form">
+        <form method="POST" action="{{ route('games.update', $game) }}" class="game-form" enctype="multipart/form-data">
             @csrf
             @method('PUT')
 

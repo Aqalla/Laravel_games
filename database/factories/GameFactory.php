@@ -2,10 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\Game;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Game>
+ * @extends Factory<Game>
  */
 class GameFactory extends Factory
 {
@@ -25,11 +26,11 @@ class GameFactory extends Factory
         $platforms = ['PC', 'PlayStation 5', 'Xbox Series X', 'Nintendo Switch', 'Mobile'];
 
         return [
-            'title'       => fake()->unique()->words(3, true),
-            'genre'       => fake()->randomElement($genres),
-            'platform'    => fake()->randomElement($platforms),
-            'year'        => fake()->numberBetween(1990, date('Y')),
-            'rating'      => fake()->randomFloat(1, 1, 10),
+            'title' => fake()->unique()->words(3, true),
+            'genre' => fake()->randomElement($genres),
+            'platform' => fake()->randomElement($platforms),
+            'year' => fake()->numberBetween(1990, date('Y')),
+            'rating' => fake()->randomFloat(1, 1, 10),
             'description' => fake()->paragraphs(2, true),
         ];
     }

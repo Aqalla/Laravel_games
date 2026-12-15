@@ -24,8 +24,24 @@
             </a>
 
             <nav class="header-nav">
-                {{-- Ссылка «Добавить игру» --}}
-                <a href="{{ route('games.create') }}" class="btn btn-primary btn-sm">+ Добавить игру</a>
+                {{-- Ссылка «Добавить игру» — только для авторизованных --}}
+                @auth
+                    <a href="{{ route('games.create') }}" class="btn btn-primary btn-sm">+ Добавить игру</a>
+                @endauth
+
+                {{-- Блок авторизации --}}
+                @guest
+                    <a href="{{ route('login') }}" class="btn btn-ghost btn-sm">Войти</a>
+                    <a href="{{ route('register') }}" class="btn btn-primary btn-sm">Регистрация</a>
+                @endguest
+                @auth
+                    <a href="{{ route('games.index', ['mine' => 1]) }}" class="btn btn-ghost btn-sm">Мои игры</a>
+                    <span class="user-name">👤 {{ auth()->user()->name }}</span>
+                    <form method="POST" action="{{ route('logout') }}" class="logout-form">
+                        @csrf
+                        <button type="submit" class="btn btn-ghost btn-sm">Выйти</button>
+                    </form>
+                @endauth
 
                 {{-- Переключатель светлой/тёмной темы --}}
                 <button id="theme-toggle" class="theme-toggle" title="Сменить тему" aria-label="Сменить тему">

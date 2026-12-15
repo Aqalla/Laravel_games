@@ -29,4 +29,10 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    // У пользователя может быть много добавленных игр
+    public function games()
+    {
+        return $this->hasMany(Game::class);
+    }
 }

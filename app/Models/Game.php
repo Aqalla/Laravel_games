@@ -18,11 +18,19 @@ class Game extends Model
         'year',
         'rating',
         'description',
+        'user_id',
+        'image',
     ];
 
     // Приведение типов: rating будет числом, а не строкой
     protected $casts = [
         'rating' => 'float',
-        'year'   => 'integer',
+        'year' => 'integer',
     ];
+
+    // Игра принадлежит пользователю, который её добавил
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }

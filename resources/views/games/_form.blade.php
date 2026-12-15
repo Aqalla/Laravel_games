@@ -53,3 +53,54 @@
               placeholder="Пара слов об игре…">{{ old('description', $game->description ?? '') }}</textarea>
     @error('description')<p class="error-text">{{ $message }}</p>@enderror
 </div>
+
+<div class="form-group">
+    <label for="image">Обложка</label>
+
+    {{-- Текущая обложка при редактировании --}}
+    @isset($game)
+        @if ($game->image)
+            <div class="current-cover">
+                <img src="{{ asset('storage/' . $game->image) }}" alt="Текущая обложка">
+            </div>
+        @endif
+    @endisset
+
+    <input type="file" id="image" name="image" accept="image/*"
+           class="input @error('image') input-error @enderror">
+    @error('image')<p class="error-text">{{ $message }}</p>@enderror
+    <p class="muted">JPG, PNG или WebP, до 2 МБ.</p>
+
+    {{-- Живое превью выбранного файла --}}
+    <img id="image-preview" class="image-preview" alt="Предпросмотр обложки" hidden>
+
+    {{-- Чекбокс удаления текущей обложки (только при редактировании) --}}
+    @isset($game)
+        @if ($game->image)
+            <label class="form-checkbox">
+                <input type="checkbox" name="remove_image" value="1" @checked(old('remove_image'))>
+                Удалить обложку
+            </label>
+        @endif
+    @endisset
+</div>
+
+<script>
+    // Живое превью выбранного изображения обложки
+    (function () {
+        const input = document.getElementById('image');
+        const preview = document.getElementById('image-preview');
+        if (!input || !preview) return;
+
+        input.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (!file) {
+                preview.hidden = true;
+                preview.removeAttribute('src');
+                return;
+            }
+            preview.src = URL.createObjectURL(file);
+            preview.hidden = false;
+        });
+    })();
+</script>

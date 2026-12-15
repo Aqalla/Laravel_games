@@ -9,7 +9,7 @@
 
     {{-- Форма создания: отправляет POST на games.store --}}
     <div class="card form-card">
-        <form method="POST" action="{{ route('games.store') }}" class="game-form">
+        <form method="POST" action="{{ route('games.store') }}" class="game-form" enctype="multipart/form-data">
             @csrf
 
             @include('games._form')
